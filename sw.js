@@ -1,5 +1,5 @@
 // Offline cache for SW Watch. Bump VERSION when you change any file.
-const VERSION = "sw-watch-v2";
+const VERSION = "sw-watch-v3";
 const ASSETS = [
   "./",
   "./index.html",
