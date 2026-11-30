@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SW Watch" />
+  <title>Star Wars Chronological Watch Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <style>
+    :root {
+      --bg: #090c14;
+      --surface: #111624;
+      --surface-2: #182034;
+      --border: #25304d;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --gold: #facc15;
+      --gold-dim: rgba(250, 204, 21, 0.14);
+      --blue: #38bdf8;
+      --blue-dim: rgba(56, 189, 248, 0.14);
+      --purple: #c084fc;
+      --purple-dim: rgba(192, 132, 252, 0.14);
+      --green: #34d399;
+      --green-dim: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 12, 20, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      margin-top: calc(-1 * env(safe-area-inset-top));
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.18);
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-meta strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--gold));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .up-next {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.1), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .up-next-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .up-next-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .up-next-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn {
+      background: var(--gold);
+      color: #090c14;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.14);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="search"], select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="search"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #eraFilter {
+      flex: 0 1 40%;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+
+    input[type="search"], select {
+      font-size: 16px; /* stops mobile browsers zooming in on focus */
+    }
+
+    input[type="search"]:focus, select:focus {
+      border-color: var(--gold);
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .pill-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pill.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .era-section {
+      margin-bottom: 22px;
+    }
+
+    .era-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .era-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+    }
+
+    .era-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .card.completed {
+      opacity: 0.68;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .card-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      cursor: pointer;
+    }
+
+    .checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.18s ease;
+      color: transparent;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .card.completed .checkbox,
+    .sub-item.completed .checkbox {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+    }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .seq {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card.completed .card-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .badge-movie {
+      background: var(--gold-dim);
+      color: var(--gold);
+    }
+
+    .badge-live {
+      background: var(--blue-dim);
+      color: var(--blue);
+    }
+
+    .badge-anim {
+      background: var(--purple-dim);
+      color: var(--purple);
+    }
+
+    .badge-time {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .card-notes {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .drawer-toggle {
+      width: 100%;
+      background: var(--surface-2);
+      border: none;
+      border-top: 1px solid var(--border);
+      color: var(--gold);
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .drawer {
+      display: none;
+      padding: 10px 14px 14px;
+      background: rgba(9, 12, 20, 0.55);
+      border-top: 1px solid var(--border);
+    }
+
+    .drawer.open {
+      display: block;
+    }
+
+    .season-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple);
+      margin: 10px 0 6px;
+    }
+
+    .season-label:first-child {
+      margin-top: 0;
+    }
+
+    .sub-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .sub-item:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .sub-item .checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      font-size: 11px;
+    }
+
+    .sub-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .sub-item.completed .sub-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .sub-ep {
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 4px;
+    }
+
+    .sub-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .stat-row {
+      margin-bottom: 12px;
+    }
+
+    .stat-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .stat-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      margin-top: 10px;
+      resize: vertical;
+    }
+
+    .step-list {
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .step-list li {
+      margin-bottom: 6px;
+    }
+
+    .step-list strong {
+      color: var(--text);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(17, 22, 36, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 16px;
+      border-radius: 10px;
+    }
+
+    .nav-btn.active {
+      color: var(--gold);
+      background: var(--gold-dim);
+    }
+
+    .nav-icon {
+      font-size: 17px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface-2);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-icon">⚔️</div>
+          <div>
+            <h1>Star Wars Watch Tracker</h1>
+            <p>Streamlined Chronological Holocron</p>
+          </div>
+        </div>
+      </div>
+      <div class="progress-meta">
+        <span>Core Timeline: <strong id="coreCount">0 / 22</strong></span>
+        <span id="overallPct">0% Complete</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="overallBar"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TIMELINE VIEW -->
+    <section id="view-timeline" class="view active">
+      <div class="up-next" id="upNextBanner">
+        <div>
+          <div class="up-next-label">Up Next in Timeline</div>
+          <div class="up-next-title" id="upNextTitle">The Acolyte</div>
+          <div class="up-next-sub" id="upNextSub">The High Republic Era • ~132 BBY</div>
+        </div>
+        <button class="btn" id="upNextBtn">Mark Watched</button>
+      </div>
+
+      <div class="controls">
+        <div class="search-row">
+          <input type="search" id="searchInput" placeholder="Search titles, eras, or arcs..." />
+          <select id="eraFilter">
+            <option value="ALL">All Eras</option>
+          </select>
+        </div>
+        <div class="pill-row">
+          <button class="pill active" data-format="ALL">All Formats</button>
+          <button class="pill" data-format="Movie">Movies</button>
+          <button class="pill" data-format="Live-Action">Live-Action</button>
+          <button class="pill" data-format="Animated">Animated</button>
+          <button class="pill" id="hideWatchedPill">Hide Watched</button>
+        </div>
+      </div>
+
+      <div id="timelineContainer"></div>
+    </section>
+
+    <!-- STATS VIEW -->
+    <section id="view-stats" class="view">
+      <div class="panel">
+        <h2>Galactic Era Progress</h2>
+        <div id="eraStats"></div>
+      </div>
+      <div class="panel">
+        <h2>Format Breakdown</h2>
+        <div id="formatStats"></div>
+      </div>
+      <div class="panel">
+        <h2>Essential Episode Guides</h2>
+        <div id="arcStats"></div>
+      </div>
+    </section>
+
+    <!-- BACKUP / INSTALL VIEW -->
+    <section id="view-backup" class="view">
+      <div class="panel">
+        <h2>Install as App</h2>
+        <button class="btn" id="installBtn" style="display:none; margin-bottom:12px;">Install SW Watch</button>
+        <ol class="step-list">
+          <li><strong>Android / Chrome:</strong> Open the hosted <code>https://</code> link, then tap <strong>Install SW Watch</strong> above, or Chrome's <strong>⋮ menu → Add to home screen → Install</strong>.</li>
+          <li><strong>iPhone / iPad (Safari):</strong> Tap <strong>Share → Add to Home Screen</strong>.</li>
+          <li>Once installed it opens full-screen and works offline.</li>
+        </ol>
+      </div>
+
+      <div class="panel">
+        <h2>Backup & Transfer Progress</h2>
+        <p style="font-size:12.5px; color:var(--muted);">Your progress saves automatically in this browser. Export a JSON backup before switching from a local file to a hosted link.</p>
+        <div class="btn-group">
+          <button class="btn" id="exportBtn">Download JSON</button>
+          <button class="btn btn-secondary" id="copyBtn">Copy Backup Code</button>
+          <button class="btn btn-secondary" id="importBtn">Restore from Box</button>
+          <button class="btn btn-danger" id="resetBtn">Reset All</button>
+        </div>
+        <textarea id="backupBox" placeholder="Exported JSON backup appears here, or paste a backup here and tap Restore from Box..."></textarea>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="timeline">
+      <span class="nav-icon">📋</span>
+      <span>Timeline</span>
+    </button>
+    <button class="nav-btn" data-view="stats">
+      <span class="nav-icon">📊</span>
+      <span>Stats</span>
+    </button>
+    <button class="nav-btn" data-view="backup">
+      <span class="nav-icon">💾</span>
+      <span>Backup / Install</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Service worker (offline support + installability)
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+
+    // Install prompt (Chrome on Android)
+    let deferredInstall = null;
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstall = e;
+      const b = document.getElementById("installBtn");
+      if (b) b.style.display = "inline-block";
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstall = null;
+      const b = document.getElementById("installBtn");
+      if (b) b.style.display = "none";
+    });
+
+    const TIMELINE_DATA = [
+      { id: 1, title: "The Acolyte", format: "Live-Action Series", category: "Live-Action", era: "1. The High Republic Era", timeline: "~132 BBY", notes: "Explores the High Republic Jedi and early Sith activity." },
+      { id: 2, title: "Episode I: The Phantom Menace", format: "Movie", category: "Movie", era: "2. Fall of the Jedi & The Clone Wars", timeline: "32 BBY", notes: "Anakin Skywalker's discovery and the return of the Sith." },
+      { id: 3, title: "Episode II: Attack of the Clones", format: "Movie", category: "Movie", era: "2. Fall of the Jedi & The Clone Wars", timeline: "22 BBY", notes: "Outbreak of the Clone Wars and Anakin and Padmé's secret marriage." },
+      { id: 4, title: "Star Wars: The Clone Wars (Movie)", format: "Animated Movie", category: "Animated", era: "2. Fall of the Jedi & The Clone Wars", timeline: "22 BBY", notes: "Introduces Ahsoka Tano; kickstarts the animated series." },
+      {
+        id: 5,
+        title: "Star Wars: The Clone Wars (S1–7)",
+        format: "Animated Series",
+        category: "Animated",
+        era: "2. Fall of the Jedi & The Clone Wars",
+        timeline: "22–19 BBY",
+        notes: "23 essential chronological arcs (66 core episodes) covering Anakin's fall, Ahsoka, Maul, and Mandalore.",
+        arcs: [
+          { id: "cw-1", group: "Chronological Essential Arcs", ep: "S2E16, S1E16, Movie", title: "Christophsis & Teth (Intro)", desc: "Chronological opening of the war; introduces Ahsoka, Rex, and Ventress." },
+          { id: "cw-2", group: "Chronological Essential Arcs", ep: "S3E01, S1E05, S3E02", title: "Domino Squad", desc: "Introduces Fives, Echo, and Hevy; sets up the clone brotherhood arc." },
+          { id: "cw-3", group: "Chronological Essential Arcs", ep: "S1E02–E04", title: "Malevolence", desc: "Establishes Anakin and Ahsoka's dynamic alongside Plo Koon and Grievous." },
+          { id: "cw-4", group: "Chronological Essential Arcs", ep: "S1E19–E21", title: "Ryloth Liberation", desc: "Introduces Cham Syndulla (father of Hera Syndulla from Rebels)." },
+          { id: "cw-5", group: "Chronological Essential Arcs", ep: "S2E04–E08", title: "Second Battle of Geonosis", desc: "Introduces Barriss Offee and sets up the Geonosian factory backstory." },
+          { id: "cw-6", group: "Chronological Essential Arcs", ep: "S2E12–E14", title: "Mandalore & Death Watch", desc: "Introduces Duchess Satine, Pre Vizsla, and Bo-Katan's world." },
+          { id: "cw-7", group: "Chronological Essential Arcs", ep: "S2E20–E22", title: "Boba Fett's Revenge", desc: "Shows young Boba Fett's origins as a bounty hunter under Aurra Sing." },
+          { id: "cw-8", group: "Chronological Essential Arcs", ep: "S3E12–E14", title: "Nightsisters & Savage Opress", desc: "Introduces Mother Talzin, Dathomir, and Savage Opress." },
+          { id: "cw-9", group: "Chronological Essential Arcs", ep: "S3E15–E17", title: "Mortis Gods", desc: "Crucial Force lore involving the Father, Son, and Daughter." },
+          { id: "cw-10", group: "Chronological Essential Arcs", ep: "S3E18–E20", title: "The Citadel", desc: "Introduces a young Wilhuff Tarkin and his early rapport with Anakin." },
+          { id: "cw-11", group: "Chronological Essential Arcs", ep: "S3E21–E22", title: "Padawan Lost", desc: "Major turning point in Ahsoka's survival skills; features Chewbacca." },
+          { id: "cw-12", group: "Chronological Essential Arcs", ep: "S4E07–E10", title: "Umbara", desc: "Explores clone autonomy, blind obedience, and General Pong Krell." },
+          { id: "cw-13", group: "Chronological Essential Arcs", ep: "S4E15–E18", title: "Obi-Wan Undercover", desc: "Deepens the rift between Anakin and the Jedi Council." },
+          { id: "cw-14", group: "Chronological Essential Arcs", ep: "S4E19–E22", title: "Return of Darth Maul", desc: "Ventress's turning point and Maul's survival and return." },
+          { id: "cw-15", group: "Chronological Essential Arcs", ep: "S5E02–E05", title: "Onderon Rebellion", desc: "Introduces Saw Gerrera, connecting to Andor, Rogue One, and Bad Batch." },
+          { id: "cw-16", group: "Chronological Essential Arcs", ep: "S5E06–E09", title: "The Younglings (Ilum)", desc: "Shows the lightsaber-building ritual on Ilum and Hondo Ohnaka." },
+          { id: "cw-17", group: "Chronological Essential Arcs", ep: "S5E01, S5E14–E16", title: "Maul's Shadow Collective", desc: "Maul takes over Mandalore; introduces Bo-Katan as an ally." },
+          { id: "cw-18", group: "Chronological Essential Arcs", ep: "S5E17–E20", title: "The Wrong Jedi", desc: "Ahsoka is framed for bombing the Jedi Temple and leaves the Order." },
+          { id: "cw-19", group: "Chronological Essential Arcs", ep: "S6E01–E04", title: "Clone Conspiracy (Fives)", desc: "Fives uncovers the inhibitor chips implanted in every clone." },
+          { id: "cw-20", group: "Chronological Essential Arcs", ep: "S6E10–E13", title: "Yoda's Force Journey", desc: "Explains how Qui-Gon and Yoda discover the secret to Force ghosts." },
+          { id: "cw-21", group: "Chronological Essential Arcs", ep: "S7E01–E04", title: "The Bad Batch", desc: "Introduces Clone Force 99 and resolves Echo's fate." },
+          { id: "cw-22", group: "Chronological Essential Arcs", ep: "S7E05–E08", title: "Ahsoka's Walkabout", desc: "Shows Ahsoka in Coruscant's underworld before reuniting with Bo-Katan." },
+          { id: "cw-23", group: "Chronological Essential Arcs", ep: "S7E09–E12", title: "Siege of Mandalore", desc: "Series finale running concurrently with Revenge of the Sith and Order 66." }
+        ]
+      },
+      { id: 6, title: "Episode III: Revenge of the Sith", format: "Movie", category: "Movie", era: "2. Fall of the Jedi & The Clone Wars", timeline: "19 BBY", notes: "Order 66, fall of the Republic, and Anakin's transformation into Darth Vader." },
+      { id: 7, title: "Star Wars: The Bad Batch (S1–3)", format: "Animated Series", category: "Animated", era: "3. Reign of the Empire", timeline: "19–17 BBY", notes: "Covers the transition from Republic clones to Imperial stormtroopers." },
+      { id: 8, title: "Obi-Wan Kenobi", format: "Live-Action Series", category: "Live-Action", era: "3. Reign of the Empire", timeline: "9 BBY", notes: "Bridges the gap between Anakin/Vader and Obi-Wan before Episode IV." },
+      { id: 9, title: "Andor (S1–2)", format: "Live-Action Series", category: "Live-Action", era: "3. Reign of the Empire", timeline: "5–1 BBY", notes: "Chronicles the formation of the Rebel Alliance; leads straight into Rogue One." },
+      {
+        id: 10,
+        title: "Star Wars Rebels (S1–4)",
+        format: "Animated Series",
+        category: "Animated",
+        era: "3. Reign of the Empire",
+        timeline: "5–1 BBY",
+        notes: "29 essential episode blocks (45 core episodes) setting up Thrawn, Ezra, Sabine, and Ahsoka.",
+        arcs: [
+          { id: "rb-1", group: "Season 1 (11 of 15 Episodes)", ep: "S1E01–E02", title: "Spark of Rebellion", desc: "Two-part premiere introducing the Ghost crew and the Grand Inquisitor." },
+          { id: "rb-2", group: "Season 1 (11 of 15 Episodes)", ep: "S1E05", title: "Rise of the Old Masters", desc: "Kanan and Ezra confront the Grand Inquisitor and uncover Luminara's fate." },
+          { id: "rb-3", group: "Season 1 (11 of 15 Episodes)", ep: "S1E08–E10", title: "Empire Day / Gathering Forces / Path of the Jedi", desc: "Ezra learns his parents' fate and builds his first lightsaber." },
+          { id: "rb-4", group: "Season 1 (11 of 15 Episodes)", ep: "S1E11", title: "Idiot's Array", desc: "Introduces Lando Calrissian and recurring smuggling ties." },
+          { id: "rb-5", group: "Season 1 (11 of 15 Episodes)", ep: "S1E13–E15", title: "Call to Action / Rebel Resolve / Fire Across the Galaxy", desc: "Tarkin arrives; reveals Ahsoka as Fulcrum and introduces Darth Vader." },
+          { id: "rb-6", group: "Season 2 (12 of 22 Episodes)", ep: "S2E01–E02", title: "The Siege of Lothal", desc: "Two-part premiere pitting the Ghost crew directly against Darth Vader." },
+          { id: "rb-7", group: "Season 2 (12 of 22 Episodes)", ep: "S2E03–E04", title: "The Lost Commanders / Relics of the Old Republic", desc: "Reintroduces Captain Rex, Gregor, and Wolffe after Order 66." },
+          { id: "rb-8", group: "Season 2 (12 of 22 Episodes)", ep: "S2E05", title: "Always Two There Are", desc: "Introduces the Seventh Sister and Fifth Brother Inquisitors." },
+          { id: "rb-9", group: "Season 2 (12 of 22 Episodes)", ep: "S2E10", title: "The Future of the Force", desc: "Ahsoka fights the Inquisitors while protecting Force-sensitive children." },
+          { id: "rb-10", group: "Season 2 (12 of 22 Episodes)", ep: "S2E13", title: "The Protector of Concord Dawn", desc: "Introduces Fenn Rau and Sabine's Mandalorian heritage." },
+          { id: "rb-11", group: "Season 2 (12 of 22 Episodes)", ep: "S2E15", title: "The Call", desc: "Introduces the purrgil (space whales), critical in the finale and Ahsoka." },
+          { id: "rb-12", group: "Season 2 (12 of 22 Episodes)", ep: "S2E17", title: "The Honorable Ones", desc: "Zeb and Agent Kallus are stranded together, starting Kallus's redemption." },
+          { id: "rb-13", group: "Season 2 (12 of 22 Episodes)", ep: "S2E18", title: "Shroud of Darkness", desc: "Kanan, Ezra, and Ahsoka receive visions from Yoda and Anakin." },
+          { id: "rb-14", group: "Season 2 (12 of 22 Episodes)", ep: "S2E21–E22", title: "Twilight of the Apprentice", desc: "Malachor finale featuring Maul, Kanan being blinded, and Ahsoka vs. Vader." },
+          { id: "rb-15", group: "Season 3 (12 of 22 Episodes)", ep: "S3E01–E02", title: "Steps Into Shadow", desc: "Introduces Grand Admiral Thrawn, the Bendu, and Maul's Sith holocron." },
+          { id: "rb-16", group: "Season 3 (12 of 22 Episodes)", ep: "S3E03", title: "The Holocrons of Fate", desc: "Maul forces Ezra and Kanan to merge holocrons, revealing Obi-Wan is alive." },
+          { id: "rb-17", group: "Season 3 (12 of 22 Episodes)", ep: "S3E07", title: "Imperial Supercommandos", desc: "Introduces Gar Saxon and Imperial-aligned Mandalorians." },
+          { id: "rb-18", group: "Season 3 (12 of 22 Episodes)", ep: "S3E10", title: "An Inside Man", desc: "Reveals Agent Kallus as the new Fulcrum spy inside the Empire." },
+          { id: "rb-19", group: "Season 3 (12 of 22 Episodes)", ep: "S3E11", title: "Visions and Voices", desc: "Maul lures Ezra to Dathomir; Sabine claims the Darksaber." },
+          { id: "rb-20", group: "Season 3 (12 of 22 Episodes)", ep: "S3E12–E13", title: "Ghosts of Geonosis", desc: "Features Saw Gerrera and reveals the Empire's sterilization of Geonosis." },
+          { id: "rb-21", group: "Season 3 (12 of 22 Episodes)", ep: "S3E15–E16", title: "Trials of the Darksaber / Legacy of Mandalore", desc: "Kanan trains Sabine with the Darksaber; Sabine confronts her family." },
+          { id: "rb-22", group: "Season 3 (12 of 22 Episodes)", ep: "S3E17", title: "Through Imperial Eyes", desc: "Thrawn deduces Kallus's identity as Fulcrum; introduces Admiral Yularen." },
+          { id: "rb-23", group: "Season 3 (12 of 22 Episodes)", ep: "S3E20", title: "Twin Suns", desc: "Maul tracks Obi-Wan Kenobi to Tatooine for their final duel." },
+          { id: "rb-24", group: "Season 3 (12 of 22 Episodes)", ep: "S3E21–E22", title: "Zero Hour", desc: "Thrawn launches a devastating assault on Phoenix Squadron on Atollon." },
+          { id: "rb-25", group: "Season 4 (10 of 16 Episodes)", ep: "S4E01–E02", title: "Heroes of Mandalore", desc: "Sabine reunites with Bo-Katan and passes the Darksaber to her." },
+          { id: "rb-26", group: "Season 4 (10 of 16 Episodes)", ep: "S4E05–E07", title: "The Occupation / Flight of the Defender / Kindred", desc: "The crew discovers Thrawn's TIE Defender factory and meets the Loth-wolves." },
+          { id: "rb-27", group: "Season 4 (10 of 16 Episodes)", ep: "S4E09–E10", title: "Rebel Assault / Jedi Night", desc: "Major turning point in the Lothal campaign and Kanan Jarrus's arc." },
+          { id: "rb-28", group: "Season 4 (10 of 16 Episodes)", ep: "S4E11–E13", title: "DUME / Wolves and a Door / A World Between Worlds", desc: "Introduces the World Between Worlds and resolves Ahsoka's Malachor fate." },
+          { id: "rb-29", group: "Season 4 (10 of 16 Episodes)", ep: "S4E14–E16", title: "A Fool's Hope / Family Reunion – and Farewell", desc: "Series finale resolving Lothal's liberation, Thrawn, and Ezra." }
+        ]
+      },
+      { id: 11, title: "Rogue One: A Star Wars Story", format: "Movie", category: "Movie", era: "4. Age of Rebellion", timeline: "0 BBY", notes: "Leads directly into the opening scene of A New Hope." },
+      { id: 12, title: "Episode IV: A New Hope", format: "Movie", category: "Movie", era: "4. Age of Rebellion", timeline: "0 BBY", notes: "Luke Skywalker joins the Rebellion and destroys the first Death Star." },
+      { id: 13, title: "Episode V: The Empire Strikes Back", format: "Movie", category: "Movie", era: "4. Age of Rebellion", timeline: "3 ABY", notes: "Yoda trains Luke on Dagobah; Vader reveals his identity on Cloud City." },
+      { id: 14, title: "Episode VI: Return of the Jedi", format: "Movie", category: "Movie", era: "4. Age of Rebellion", timeline: "4 ABY", notes: "Fall of Emperor Palpatine and redemption of Anakin Skywalker." },
+      { id: 15, title: "The Mandalorian (S1–2)", format: "Live-Action Series", category: "Live-Action", era: '5. The New Republic ("Mandoverse")', timeline: "9 ABY", notes: "Din Djarin protects Grogu and encounters Bo-Katan, Ahsoka, and Luke." },
+      { id: 16, title: "The Book of Boba Fett", format: "Live-Action Series", category: "Live-Action", era: '5. The New Republic ("Mandoverse")', timeline: "9 ABY", notes: "Only Episodes 5–7 are essential to follow Din Djarin and Grogu's storyline." },
+      { id: 17, title: "The Mandalorian (S3)", format: "Live-Action Series", category: "Live-Action", era: '5. The New Republic ("Mandoverse")', timeline: "~11 ABY", notes: "Din Djarin and Bo-Katan unite the Mandalorian factions to reclaim Mandalore." },
+      { id: 18, title: "Ahsoka (S1)", format: "Live-Action Series", category: "Live-Action", era: '5. The New Republic ("Mandoverse")', timeline: "~11 ABY", notes: "Direct live-action continuation of Star Wars Rebels and Thrawn's return." },
+      { id: 19, title: "The Mandalorian & Grogu", format: "Movie", category: "Movie", era: '5. The New Republic ("Mandoverse")', timeline: "~12 ABY", notes: "Theatrical continuation of Din Djarin and Grogu's New Republic story." },
+      { id: 20, title: "Episode VII: The Force Awakens", format: "Movie", category: "Movie", era: "6. Rise of the First Order", timeline: "34 ABY", notes: "Rey, Finn, and Poe confront Kylo Ren and the First Order." },
+      { id: 21, title: "Episode VIII: The Last Jedi", format: "Movie", category: "Movie", era: "6. Rise of the First Order", timeline: "34 ABY", notes: "Luke Skywalker trains Rey on Ahch-To and makes his final stand on Crait." },
+      { id: 22, title: "Episode IX: The Rise of Skywalker", format: "Movie", category: "Movie", era: "6. Rise of the First Order", timeline: "35 ABY", notes: "Final confrontation with the resurrected Palpatine on Exegol." }
+    ];
+
+    const STORAGE_KEY = "sw_holocron_tracker_v2";
+    let state = {
+      completed: {},
+      arcs: {},
+      openDrawers: {},
+      formatFilter: "ALL",
+      eraFilter: "ALL",
+      hideWatched: false,
+      search: ""
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) state = { ...state, ...saved };
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    // Populate Era dropdown
+    const eras = [...new Set(TIMELINE_DATA.map(i => i.era))];
+    const eraSelect = document.getElementById("eraFilter");
+    eras.forEach(era => {
+      const opt = document.createElement("option");
+      opt.value = era;
+      opt.textContent = era;
+      eraSelect.appendChild(opt);
+    });
+
+    function toggleItem(id) {
+      state.completed[id] = !state.completed[id];
+      const item = TIMELINE_DATA.find(x => x.id === id);
+      if (item && item.arcs) {
+        item.arcs.forEach(a => { state.arcs[a.id] = state.completed[id]; });
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleArc(itemId, arcId) {
+      state.arcs[arcId] = !state.arcs[arcId];
+      const item = TIMELINE_DATA.find(x => x.id === itemId);
+      if (item && item.arcs) {
+        const allDone = item.arcs.every(a => !!state.arcs[a.id]);
+        state.completed[itemId] = allDone;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleDrawer(id) {
+      state.openDrawers[id] = !state.openDrawers[id];
+      saveState();
+      renderTimeline();
+    }
+
+    function badgeClass(cat) {
+      if (cat === "Movie") return "badge-movie";
+      if (cat === "Live-Action") return "badge-live";
+      return "badge-anim";
+    }
+
+    function renderHeaderAndUpNext() {
+      const doneCount = TIMELINE_DATA.filter(i => state.completed[i.id]).length;
+      const pct = Math.round((doneCount / TIMELINE_DATA.length) * 100);
+      document.getElementById("coreCount").textContent = `${doneCount} / ${TIMELINE_DATA.length}`;
+      document.getElementById("overallPct").textContent = `${pct}% Complete`;
+      document.getElementById("overallBar").style.width = `${pct}%`;
+
+      const nextItem = TIMELINE_DATA.find(i => !state.completed[i.id]);
+      const banner = document.getElementById("upNextBanner");
+      if (nextItem) {
+        banner.style.display = "flex";
+        document.getElementById("upNextTitle").textContent = `${nextItem.id}. ${nextItem.title}`;
+        document.getElementById("upNextSub").textContent = `${nextItem.era.replace(/^\d+\.\s*/, "")} • ${nextItem.timeline}`;
+        document.getElementById("upNextBtn").onclick = () => {
+          toggleItem(nextItem.id);
+          showToast(`Marked "${nextItem.title}" watched`);
+        };
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById("timelineContainer");
+      container.innerHTML = "";
+      const q = state.search.trim().toLowerCase();
+
+      eras.forEach(era => {
+        if (state.eraFilter !== "ALL" && state.eraFilter !== era) return;
+
+        const eraItems = TIMELINE_DATA.filter(i => i.era === era);
+        const visibleItems = eraItems.filter(item => {
+          if (state.formatFilter !== "ALL" && item.category !== state.formatFilter) return false;
+          if (state.hideWatched && state.completed[item.id]) return false;
+          if (q) {
+            const hay = `${item.title} ${item.notes} ${item.timeline} ${(item.arcs || []).map(a => a.title + " " + a.ep).join(" ")}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (visibleItems.length === 0) return;
+
+        const eraDone = eraItems.filter(i => state.completed[i.id]).length;
+        const sec = document.createElement("div");
+        sec.className = "era-section";
+        sec.innerHTML = `
+          <div class="era-header">
+            <span class="era-title">${era}</span>
+            <span class="era-count">${eraDone} / ${eraItems.length} watched</span>
+          </div>
+        `;
+
+        visibleItems.forEach(item => {
+          const isDone = !!state.completed[item.id];
+          const card = document.createElement("div");
+          card.className = `card ${isDone ? "completed" : ""}`;
+
+          let drawerHtml = "";
+          if (item.arcs) {
+            const arcDone = item.arcs.filter(a => state.arcs[a.id]).length;
+            const isOpen = !!state.openDrawers[item.id];
+            const groups = [...new Set(item.arcs.map(a => a.group))];
+
+            let groupedContent = "";
+            groups.forEach(g => {
+              groupedContent += `<div class="season-label">${g}</div>`;
+              item.arcs.filter(a => a.group === g).forEach(arc => {
+                const aDone = !!state.arcs[arc.id];
+                groupedContent += `
+                  <div class="sub-item ${aDone ? "completed" : ""}" data-item="${item.id}" data-arc="${arc.id}">
+                    <div class="checkbox">✓</div>
+                    <div>
+                      <div class="sub-title"><span class="sub-ep">${arc.ep}</span> ${arc.title}</div>
+                      <div class="sub-desc">${arc.desc}</div>
+                    </div>
+                  </div>
+                `;
+              });
+            });
+
+            drawerHtml = `
+              <button class="drawer-toggle" data-drawer="${item.id}">
+                <span>Essential Episode Guide (${arcDone} / ${item.arcs.length} arcs)</span>
+                <span>${isOpen ? "▲ Hide" : "▼ Expand"}</span>
+              </button>
+              <div class="drawer ${isOpen ? "open" : ""}">${groupedContent}</div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="card-main" data-id="${item.id}">
+              <div class="checkbox">✓</div>
+              <div class="card-body">
+                <div class="card-top">
+                  <span class="seq">#${item.id}</span>
+                  <span class="card-title">${item.title}</span>
+                </div>
+                <div class="badges">
+                  <span class="badge ${badgeClass(item.category)}">${item.format}</span>
+                  <span class="badge badge-time">${item.timeline}</span>
+                </div>
+                <div class="card-notes">${item.notes}</div>
+              </div>
+            </div>
+            ${drawerHtml}
+          `;
+
+          card.querySelector(".card-main").addEventListener("click", () => toggleItem(item.id));
+          const dt = card.querySelector(".drawer-toggle");
+          if (dt) dt.addEventListener("click", () => toggleDrawer(item.id));
+          card.querySelectorAll(".sub-item").forEach(el => {
+            el.addEventListener("click", () => toggleArc(Number(el.dataset.item), el.dataset.arc));
+          });
+
+          sec.appendChild(card);
+        });
+
+        container.appendChild(sec);
+      });
+    }
+
+    function renderStats() {
+      const eraStatsEl = document.getElementById("eraStats");
+      eraStatsEl.innerHTML = eras.map(era => {
+        const items = TIMELINE_DATA.filter(i => i.era === era);
+        const done = items.filter(i => state.completed[i.id]).length;
+        const pct = Math.round((done / items.length) * 100);
+        return `
+          <div class="stat-row">
+            <div class="stat-labels"><span>${era}</span><strong>${done}/${items.length} (${pct}%)</strong></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const formats = ["Movie", "Live-Action", "Animated"];
+      document.getElementById("formatStats").innerHTML = formats.map(cat => {
+        const items = TIMELINE_DATA.filter(i => i.category === cat);
+        const done = items.filter(i => state.completed[i.id]).length;
+        const pct = Math.round((done / items.length) * 100);
+        return `
+          <div class="stat-row">
+            <div class="stat-labels"><span>${cat}</span><strong>${done}/${items.length} (${pct}%)</strong></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      const seriesWithArcs = TIMELINE_DATA.filter(i => i.arcs);
+      document.getElementById("arcStats").innerHTML = seriesWithArcs.map(s => {
+        const done = s.arcs.filter(a => state.arcs[a.id]).length;
+        const pct = Math.round((done / s.arcs.length) * 100);
+        return `
+          <div class="stat-row">
+            <div class="stat-labels"><span>${s.title}</span><strong>${done}/${s.arcs.length} arcs (${pct}%)</strong></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderHeaderAndUpNext();
+      renderTimeline();
+      renderStats();
+    }
+
+    // Filter & Search events
+    document.querySelectorAll(".pill[data-format]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill[data-format]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.formatFilter = btn.dataset.format;
+        renderTimeline();
+      });
+    });
+
+    const hidePill = document.getElementById("hideWatchedPill");
+    if (state.hideWatched) hidePill.classList.add("active");
+    hidePill.addEventListener("click", () => {
+      state.hideWatched = !state.hideWatched;
+      hidePill.classList.toggle("active", state.hideWatched);
+      saveState();
+      renderTimeline();
+    });
+
+    eraSelect.addEventListener("change", e => {
+      state.eraFilter = e.target.value;
+      renderTimeline();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      state.search = e.target.value;
+      renderTimeline();
+    });
+
+    // Bottom Nav
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById(`view-${btn.dataset.view}`).classList.add("active");
+      });
+    });
+
+    // Backup / Restore
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const payload = JSON.stringify({ completed: state.completed, arcs: state.arcs }, null, 2);
+      document.getElementById("backupBox").value = payload;
+      const blob = new Blob([payload], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "star_wars_watch_backup.json";
+      a.click();
+      showToast("Backup JSON downloaded");
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const payload = JSON.stringify({ completed: state.completed, arcs: state.arcs });
+      document.getElementById("backupBox").value = payload;
+      try {
+        await navigator.clipboard.writeText(payload);
+        showToast("Backup copied to clipboard");
+      } catch (e) {
+        showToast("Backup placed in text box");
+      }
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("backupBox").value);
+        if (parsed && typeof parsed === "object") {
+          state.completed = parsed.completed || {};
+          state.arcs = parsed.arcs || {};
+          saveState();
+          renderAll();
+          showToast("Progress restored!");
+        }
+      } catch (e) {
+        showToast("Invalid JSON backup");
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.completed = {};
+      state.arcs = {};
+      saveState();
+      renderAll();
+      showToast("All progress reset");
+    });
+
+    document.getElementById("installBtn").addEventListener("click", async () => {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      await deferredInstall.userChoice;
+      deferredInstall = null;
+      document.getElementById("installBtn").style.display = "none";
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
